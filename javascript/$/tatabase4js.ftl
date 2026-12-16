@@ -25,6 +25,9 @@
     <#return "'" + tatabase.date() + "'">
   <#elseif attr.type.name == "time" || attr.type.name == "datetime">
     <#return "'" + tatabase.datetime() + "'">
+  <#elseif attr.constraint.domainType.name?starts_with("enum[")>
+    <#local opts = typebase.enumtype(attr.constraint.domainType.name)>
+    <#return "'" + opts[1].code + "'">
   <#else>
     <#return "'" + tatabase.string(10) + "'">
   </#if>

@@ -47,8 +47,114 @@ if (typeof sdk === 'undefined') {
   sdk = {};
 }
 <#assign visited_resources = {}>
+<#-- 首先根据MODELBASE定义 -->
+<#list model.objects as obj>
+  <#if visited_resources[obj.name]??><#continue></#if>
+
+sdk.fetch${js.nameType(obj.name)} = async (params) => {
+  await new Promise(r => setTimeout(r, 300 + Math.random() * 300))
+  return {
+  <#list obj.attributes as attr>
+    ${modelbase.get_attribute_sql_name(attr)}: ${tatabase4js.get_attribute_test_value(attr)},
+  </#list>
+  }
+};
+
+sdk.fetch${js.nameType(inflector.pluralize(obj.name))} = async (params, start, limit) => {
+  await new Promise(r => setTimeout(r, 300 + Math.random() * 300))
+  return {
+    total: 100,
+    data: [{
+  <#list 1..20 as i>      
+    <#if i != 1>
+    },{
+    </#if>
+    <#list obj.attributes as attr>
+    ${modelbase.get_attribute_sql_name(attr)}: ${tatabase4js.get_attribute_test_value(attr)},
+    </#list>
+  </#list>   
+    }]
+  };
+};
+
+sdk.save${js.nameType(obj.name)} = async (params) => {
+  await new Promise(r => setTimeout(r, 300 + Math.random() * 300));
+  return {
+    success: true,
+    data: params,
+    message: '保存成功',
+  };
+};
+  <#if obj.isLabelled("composite")>
+    <#if visited_resources[obj.name + "SeriesData"]??><#continue></#if>
+    <#assign visited_resources += {obj.name + "SeriesData":obj}>
+    <#assign numAttrs = []>
+    <#assign dimAttrs = []>
+    <#list obj.attributes as attr>
+      <#if attr.type.name == "number">
+        <#assign numAttrs += [attr]>
+      <#elseif attr.isLabelled("dimension")>
+        <#assign dimAttrs += [attr]>
+      </#if>
+    </#list>
+    <#if numAttrs?size != 0 && dimAttrs?size != 0>
+
+sdk.fetch${js.nameType(obj.name)}SeriesData = async (params) => {
+  await new Promise(r => setTimeout(r, 300 + Math.random() * 300))
+  return [
+    { month: '1月',  category: '居民用电',   amount: 320 },
+    { month: '1月',  category: '工商业用电', amount: 180 },
+    { month: '2月',  category: '居民用电',   amount: 280 },
+    { month: '2月',  category: '工商业用电', amount: 190 },
+    { month: '3月',  category: '居民用电',   amount: 260 },
+    { month: '3月',  category: '工商业用电', amount: 210 },
+    { month: '4月',  category: '居民用电',   amount: 240 },
+    { month: '4月',  category: '工商业用电', amount: 230 },
+    { month: '5月',  category: '居民用电',   amount: 250 },
+    { month: '5月',  category: '工商业用电', amount: 250 },
+    { month: '6月',  category: '居民用电',   amount: 310 },
+    { month: '6月',  category: '工商业用电', amount: 270 },
+    { month: '7月',  category: '居民用电',   amount: 420 },
+    { month: '7月',  category: '工商业用电', amount: 300 },
+    { month: '8月',  category: '居民用电',   amount: 480 },
+    { month: '8月',  category: '工商业用电', amount: 310 },
+    { month: '9月',  category: '居民用电',   amount: 380 },
+    { month: '9月',  category: '工商业用电', amount: 280 },
+    { month: '10月', category: '居民用电',   amount: 300 },
+    { month: '10月', category: '工商业用电', amount: 260 },
+    { month: '11月', category: '居民用电',   amount: 290 },
+    { month: '11月', category: '工商业用电', amount: 240 },
+    { month: '12月', category: '居民用电',   amount: 340 },
+    { month: '12月', category: '工商业用电', amount: 200 },
+  ];
+};
+    </#if><#-- numAttrs?size != 0 && dimAttrs?size != 0 -->
+  </#if><#-- obj.isLabelled("composite") -->
+  <#if obj.isLabelled("tree")>
+  </#if>
+  <#if obj.isLabelled("graph")>
+  </#if>
+</#list>
+<#-- 其次根据USEBASE定义 -->
+<#list usecases![] as case>
+</#list>
+<#-- 最后才是GUIDBASE定义 -->
 <#list app.pages as page>
   <#list page.widgets as widget>
+    <#if widget.value("data")?starts_with("enum(")><#-- 这个必然是Options -->
+      <#assign opt = typebase.enumref(widget.value("data"))>
+      <#if visited_resources[opt.name]??><#continue></#if>
+      <#assign visited_resources += {opt.name:opt}>
+
+sdk.fetch${js.nameType(inflector.pluralize(opt.name))}AsOptions = async () => {
+  const { rows } = sdk.fetch${js.nameType(inflector.pluralize(opt.name))}({}, 0, -1).data;
+  const ret = [];
+  for (let i = 0; i < rows.length; i++) {
+    ret.push({ value: rows[i].${js.nameVariable(opt.code)}, label: rows[i].${js.nameVariable(opt.text)} });
+  }
+  return ret;
+};    
+    </#if>
     <#if !widget.id??><#continue></#if>
     <#if widget.value("data") == ""><#continue></#if>
     <#assign url = valuebase.url(widget.value("data"))>
@@ -115,7 +221,6 @@ sdk.fetch${js.nameType(objname)} = async (params) => {
       </#list>    
   }
 };
-
     <#elseif widget.type == "paged_table" || widget.type == "fixed_table" || 
              widget.type == "excel_form" || widget.type == "paged_grid" ||
              widget.type == "time_grid" || widget.type == "list_view" ||
@@ -187,36 +292,34 @@ sdk.fetch${js.nameType(inflector.pluralize(groupRes.resource))} = async (params,
     <#elseif widget.type == "chart"><#-- chart数据单独处理 -->
       <#if visited_resources[objname + "ChartData"]??><#continue></#if>
       <#assign visited_resources += {objname + "ChartData":""}>
+
 sdk.fetch${js.nameType(inflector.pluralize(objname))}AsChartData = async (params, start, limit) => {
-  return {
-    total: 24,
-    data: [
-      { month: '1月',  category: '居民用电',   amount: 320 },
-      { month: '1月',  category: '工商业用电', amount: 180 },
-      { month: '2月',  category: '居民用电',   amount: 280 },
-      { month: '2月',  category: '工商业用电', amount: 190 },
-      { month: '3月',  category: '居民用电',   amount: 260 },
-      { month: '3月',  category: '工商业用电', amount: 210 },
-      { month: '4月',  category: '居民用电',   amount: 240 },
-      { month: '4月',  category: '工商业用电', amount: 230 },
-      { month: '5月',  category: '居民用电',   amount: 250 },
-      { month: '5月',  category: '工商业用电', amount: 250 },
-      { month: '6月',  category: '居民用电',   amount: 310 },
-      { month: '6月',  category: '工商业用电', amount: 270 },
-      { month: '7月',  category: '居民用电',   amount: 420 },
-      { month: '7月',  category: '工商业用电', amount: 300 },
-      { month: '8月',  category: '居民用电',   amount: 480 },
-      { month: '8月',  category: '工商业用电', amount: 310 },
-      { month: '9月',  category: '居民用电',   amount: 380 },
-      { month: '9月',  category: '工商业用电', amount: 280 },
-      { month: '10月', category: '居民用电',   amount: 300 },
-      { month: '10月', category: '工商业用电', amount: 260 },
-      { month: '11月', category: '居民用电',   amount: 290 },
-      { month: '11月', category: '工商业用电', amount: 240 },
-      { month: '12月', category: '居民用电',   amount: 340 },
-      { month: '12月', category: '工商业用电', amount: 200 },
-    ]
-  };
+  return [
+    { month: '1月',  category: '居民用电',   amount: 320 },
+    { month: '1月',  category: '工商业用电', amount: 180 },
+    { month: '2月',  category: '居民用电',   amount: 280 },
+    { month: '2月',  category: '工商业用电', amount: 190 },
+    { month: '3月',  category: '居民用电',   amount: 260 },
+    { month: '3月',  category: '工商业用电', amount: 210 },
+    { month: '4月',  category: '居民用电',   amount: 240 },
+    { month: '4月',  category: '工商业用电', amount: 230 },
+    { month: '5月',  category: '居民用电',   amount: 250 },
+    { month: '5月',  category: '工商业用电', amount: 250 },
+    { month: '6月',  category: '居民用电',   amount: 310 },
+    { month: '6月',  category: '工商业用电', amount: 270 },
+    { month: '7月',  category: '居民用电',   amount: 420 },
+    { month: '7月',  category: '工商业用电', amount: 300 },
+    { month: '8月',  category: '居民用电',   amount: 480 },
+    { month: '8月',  category: '工商业用电', amount: 310 },
+    { month: '9月',  category: '居民用电',   amount: 380 },
+    { month: '9月',  category: '工商业用电', amount: 280 },
+    { month: '10月', category: '居民用电',   amount: 300 },
+    { month: '10月', category: '工商业用电', amount: 260 },
+    { month: '11月', category: '居民用电',   amount: 290 },
+    { month: '11月', category: '工商业用电', amount: 240 },
+    { month: '12月', category: '居民用电',   amount: 340 },
+    { month: '12月', category: '工商业用电', amount: 200 },
+  ]
 };    
     </#if>
   </#list>
@@ -236,49 +339,5 @@ sdk.fetch${js.nameType(url.resource)} = async (params) => {
   };
 };
   </#if>
-</#list>
-<#list model.objects as obj>
-  <#if visited_resources[obj.name]??><#continue></#if>
-  <#assign visited_resources += {obj.name:objname}>
-
-sdk.fetch${js.nameType(obj.name)} = async (params) => {
-  return {
-  <#list obj.attributes as attr>
-    ${modelbase.get_attribute_sql_name(attr)}: ${tatabase4js.get_attribute_test_value(attr)},
-  </#list>    
-  };
-};
-  <#if visited_resources[modelbase.get_object_plural(obj)]??><#continue></#if>
-  <#assign visited_resources += {modelbase.get_object_plural(obj):obj.name}>
-
-sdk.fetch${js.nameType(modelbase.get_object_plural(obj))} = async (params) => {
-  return {
-    total: 100,
-    data: [{
-  <#list 1..20 as idx>
-    <#if idx != 1>
-    },{  
-    </#if>
-    <#list obj.attributes as attr>
-      ${modelbase.get_attribute_sql_name(attr)}: ${tatabase4js.get_attribute_test_value(attr)},
-    </#list>    
-  </#list>    
-    }]
-  };
-};
-</#list>
-<#assign visited_resources = {}>
-<#list model.objects as obj>
-  <#if visited_resources[obj.name]??><#continue></#if>
-  <#assign visited_resources += {obj.name:objname}>
-
-sdk.save${js.nameType(obj.name)} = async (params) => {
-  await new Promise((resolve) => setTimeout(resolve, 2000));
-  return {
-    success: true,
-    data: params,
-    message: '保存成功',
-  };
-};
 </#list>
 export default sdk
