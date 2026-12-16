@@ -50,6 +50,8 @@ if (typeof sdk === 'undefined') {
 <#-- 首先根据MODELBASE定义 -->
 <#list model.objects as obj>
   <#if visited_resources[obj.name]??><#continue></#if>
+  <#assign visited_resources += {obj.name:obj}>
+  <#assign visited_resources += {inflector.pluralize(obj.name):obj}>
 
 sdk.fetch${js.nameType(obj.name)} = async (params) => {
   await new Promise(r => setTimeout(r, 300 + Math.random() * 300))
