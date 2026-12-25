@@ -104,30 +104,9 @@ sdk.save${js.nameType(obj.name)} = async (params) => {
 sdk.fetch${js.nameType(obj.name)}SeriesData = async (params) => {
   await new Promise(r => setTimeout(r, 300 + Math.random() * 300))
   return [
-    { month: '1月',  category: '居民用电',   amount: 320 },
-    { month: '1月',  category: '工商业用电', amount: 180 },
-    { month: '2月',  category: '居民用电',   amount: 280 },
-    { month: '2月',  category: '工商业用电', amount: 190 },
-    { month: '3月',  category: '居民用电',   amount: 260 },
-    { month: '3月',  category: '工商业用电', amount: 210 },
-    { month: '4月',  category: '居民用电',   amount: 240 },
-    { month: '4月',  category: '工商业用电', amount: 230 },
-    { month: '5月',  category: '居民用电',   amount: 250 },
-    { month: '5月',  category: '工商业用电', amount: 250 },
-    { month: '6月',  category: '居民用电',   amount: 310 },
-    { month: '6月',  category: '工商业用电', amount: 270 },
-    { month: '7月',  category: '居民用电',   amount: 420 },
-    { month: '7月',  category: '工商业用电', amount: 300 },
-    { month: '8月',  category: '居民用电',   amount: 480 },
-    { month: '8月',  category: '工商业用电', amount: 310 },
-    { month: '9月',  category: '居民用电',   amount: 380 },
-    { month: '9月',  category: '工商业用电', amount: 280 },
-    { month: '10月', category: '居民用电',   amount: 300 },
-    { month: '10月', category: '工商业用电', amount: 260 },
-    { month: '11月', category: '居民用电',   amount: 290 },
-    { month: '11月', category: '工商业用电', amount: 240 },
-    { month: '12月', category: '居民用电',   amount: 340 },
-    { month: '12月', category: '工商业用电', amount: 200 },
+      <#list 0..12 as idx>
+    {<#list dimAttrs as dimAttr> ${modelbase.get_attribute_sql_name(dimAttr)}: '${tatabase.string(6)}',</#list><#list numAttrs as numAttr> ${modelbase.get_attribute_sql_name(numAttr)}: ${tatabase.number(0, 100, 0)},</#list>},
+      </#list>
   ];
 };
     </#if><#-- numAttrs?size != 0 && dimAttrs?size != 0 -->
@@ -290,40 +269,8 @@ sdk.fetch${js.nameType(inflector.pluralize(groupRes.resource))} = async (params,
     }]
   };
 };
-      </#if>
-    <#elseif widget.type == "chart"><#-- chart数据单独处理 -->
-      <#if visited_resources[objname + "ChartData"]??><#continue></#if>
-      <#assign visited_resources += {objname + "ChartData":""}>
-
-sdk.fetch${js.nameType(inflector.pluralize(objname))}AsChartData = async (params, start, limit) => {
-  return [
-    { month: '1月',  category: '居民用电',   amount: 320 },
-    { month: '1月',  category: '工商业用电', amount: 180 },
-    { month: '2月',  category: '居民用电',   amount: 280 },
-    { month: '2月',  category: '工商业用电', amount: 190 },
-    { month: '3月',  category: '居民用电',   amount: 260 },
-    { month: '3月',  category: '工商业用电', amount: 210 },
-    { month: '4月',  category: '居民用电',   amount: 240 },
-    { month: '4月',  category: '工商业用电', amount: 230 },
-    { month: '5月',  category: '居民用电',   amount: 250 },
-    { month: '5月',  category: '工商业用电', amount: 250 },
-    { month: '6月',  category: '居民用电',   amount: 310 },
-    { month: '6月',  category: '工商业用电', amount: 270 },
-    { month: '7月',  category: '居民用电',   amount: 420 },
-    { month: '7月',  category: '工商业用电', amount: 300 },
-    { month: '8月',  category: '居民用电',   amount: 480 },
-    { month: '8月',  category: '工商业用电', amount: 310 },
-    { month: '9月',  category: '居民用电',   amount: 380 },
-    { month: '9月',  category: '工商业用电', amount: 280 },
-    { month: '10月', category: '居民用电',   amount: 300 },
-    { month: '10月', category: '工商业用电', amount: 260 },
-    { month: '11月', category: '居民用电',   amount: 290 },
-    { month: '11月', category: '工商业用电', amount: 240 },
-    { month: '12月', category: '居民用电',   amount: 340 },
-    { month: '12月', category: '工商业用电', amount: 200 },
-  ]
-};    
-    </#if>
+      </#if><#-- group != "" -->
+    </#if><#-- widget.type == 'XXX' -->
   </#list>
   <#if page.value("data") != ""><#-- 页面定义的数据来源 -->
     <#assign url = valuebase.url(page.value("data"))>
