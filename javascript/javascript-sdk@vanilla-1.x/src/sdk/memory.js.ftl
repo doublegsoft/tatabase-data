@@ -104,7 +104,7 @@ sdk.save${js.nameType(obj.name)} = async (params) => {
 sdk.fetch${js.nameType(obj.name)}SeriesData = async (params) => {
   await new Promise(r => setTimeout(r, 300 + Math.random() * 300))
   return [
-      <#list 0..12 as idx>
+      <#list 1..6 as idx>
     {<#list dimAttrs as dimAttr> ${modelbase.get_attribute_sql_name(dimAttr)}: '${tatabase.string(6)}',</#list><#list numAttrs as numAttr> ${modelbase.get_attribute_sql_name(numAttr)}: ${tatabase.number(0, 100, 0)},</#list>},
       </#list>
   ];
